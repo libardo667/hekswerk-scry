@@ -1,7 +1,8 @@
 """Break the code on purpose and confirm the tests notice.
 
 Each mutation below is a small, plausible mistake in code that tests are meant to guard.
-The script applies one mutation at a time, runs the unit tests, and restores the file.
+The script runs the unit tests in a temporary copy, first unchanged and then with
+one mutation at a time.
 A mutation that leaves the tests green is a gap in the tests. Run with `make
 mutation-check`; it exits non-zero if any mutation is missed.
 
@@ -11,6 +12,7 @@ Add a mutation here whenever you add a test that guards a specific piece of beha
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -428,40 +430,57 @@ MUTATIONS = [
      "            start, source = _without_doc_comment(texts[file], start, end)",
      '            source = "\\n".join(texts[file][start - 1:end])',
      "a part's text includes its doc comment on Lean v4.34 but not on v4.10"),
-
+    ("scripts/mutation_check.py",
+     'env={"PYTHONPATH": '
+     'str(copy / "src"),',
+     'env={"PYTHONPATH": str(ROOT / "src"),',
+     "the tests import the original code instead of the changed copy"),
 ]
-
-
-def clear_bytecode() -> None:
-    # Python's bytecode cache notices source changes only by modification time (to the
-    # second) and size, so a same-length mutation undone quickly would keep running.
-    for cache in (ROOT / "src").rglob("__pycache__"):
-        shutil.rmtree(cache)
 
 
 def main() -> int:
     python = ROOT / ".venv" / "bin" / "python"
     interpreter = str(python if python.is_file() else sys.executable)
+    # Even a signal that skips all cleanup must leave the working tree untouched.
+    with tempfile.TemporaryDirectory(prefix="scry-mutations-") as folder:
+        copy = Path(folder).resolve()
+        for directory in ("src", "tests", "scripts", "lean/Examples", "benchmarks"):
+            shutil.copytree(ROOT / directory, copy / directory,
+                            ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        return check_mutations(copy, interpreter)
+
+
+def check_mutations(copy: Path, interpreter: str) -> int:
+    def run_tests() -> subprocess.CompletedProcess[str]:
+        # Ignore installed copies and never cache a mutation, even a same-size edit.
+        return subprocess.run(
+            [interpreter, "-S", "-B", "-m", "unittest", "discover", "-s", "tests", "-t", "."],
+            cwd=copy, env={"PYTHONPATH": str(copy / "src"), "PATH": "/usr/bin:/bin"},
+            capture_output=True, text=True, check=False,
+        )
+
+    baseline = run_tests()
+    if baseline.returncode:
+        print("Tests failed before any mutations.", baseline.stdout, baseline.stderr, sep="\n")
+        return 1
+
     missed = 0
     for relative, original, mutated, mistake in MUTATIONS:
-        path = ROOT / relative
+        path = (copy / relative).resolve()
+        if not path.is_relative_to(copy):
+            raise ValueError(f"Mutation outside the temporary copy: {relative}")
         source = path.read_text(encoding="utf-8")
         if source.count(original) != 1:
             print(f"SETUP   {mistake}: the original text was not found exactly once in {relative}")
             missed += 1
             continue
         path.write_text(source.replace(original, mutated), encoding="utf-8")
-        clear_bytecode()
-        try:
-            run = subprocess.run(
-                [interpreter, "-m", "unittest", "discover", "-s", "tests", "-t", "."],
-                cwd=ROOT, env={"PYTHONPATH": "src", "PATH": "/usr/bin:/bin"},
-                capture_output=True, text=True, check=False,
-            )
-        finally:
-            path.write_text(source, encoding="utf-8")
-            clear_bytecode()
-        caught = run.returncode != 0
+        run = run_tests()
+        path.write_text(source, encoding="utf-8")
+        if run.returncode not in (0, 1):
+            print(f"Tests stopped unexpectedly for {mistake}.", run.stderr, sep="\n")
+            return 1
+        caught = run.returncode == 1
         missed += not caught
         print(f"{'caught ' if caught else 'MISSED '} {mistake}")
     print(f"\n{len(MUTATIONS) - missed} of {len(MUTATIONS)} mutations caught.")
