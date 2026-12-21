@@ -1,7 +1,10 @@
 # hekswerk-scry
 
-A workbench for untangling convoluted, machine-written mathematical proofs into steps
-a person can follow.
+Scry turns machine-written mathematical proofs into maps of steps.<br>
+For readers who want to see which facts a proof depends on and where a shortcut might work.<br>
+With Python 3.13, run `make demo` to explore a small map without Lean or an API key.
+
+An AI helper can suggest a shorter proof. Scry accepts the change to a Lean proof only after Lean checks the whole changed file.
 
 Machine-written proofs often work but take strange detours. Scry turns a proof into a
 map of steps, shows you where to look first, lets you poke at it to see what relies on

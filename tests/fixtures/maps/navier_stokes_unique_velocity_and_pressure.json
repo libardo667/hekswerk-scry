@@ -1684,6 +1684,6 @@
     "file": "OAI/MathematicalPhysics/NavierStokes/VelocityDetection/CylinderEnergy.lean",
     "theorem": "OAI.VelocityDetection.Cylinder.unique_velocity_and_pressure",
     "file_sha256": "c60dc59aa63c7a1868ce3a1f497cefbf750017efe9f983e6b60ab5bcb10a93fb",
-    "project": "/home/levib/projects/personal-projects/hekswerk-scry/lean-projects/openai-math/lean"
+    "project": "lean-projects/openai-math/lean"
   }
 }

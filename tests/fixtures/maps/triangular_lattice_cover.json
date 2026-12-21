@@ -1325,6 +1325,6 @@
     "file": "OAI/Geometry/PlaneColoring/Covering.lean",
     "theorem": "OAI.Problem160.triangular_lattice_cover",
     "file_sha256": "513a8ef4ebc13d27935444ffb8b5992df7172ce105f3a1fb6861c66f270246be",
-    "project": "/home/levib/projects/personal-projects/hekswerk-scry/lean-projects/openai-math/lean"
+    "project": "lean-projects/openai-math/lean"
   }
 }
