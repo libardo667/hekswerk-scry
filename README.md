@@ -90,7 +90,7 @@ long way round, through cubes and squares.
 
 Every result says who produced it. Step statuses are **Lean-checked**, **Lean found an
 error**, **Wiring checked (not proven)**, **Wiring broken**, or **Not checked**.
-AI-produced claims will be labelled **AI's reading** and must cite their evidence.
+AI-produced claims are labelled **AI's reading** and must cite their evidence.
 
 ## Proofs from Lean
 
